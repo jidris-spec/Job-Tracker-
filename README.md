@@ -1,10 +1,12 @@
-# Job Tracker (React + Vite)
+# Job Tracker
 
-A fast, modern job application tracker. Sign up, add/edit/delete jobs, attach a CV and cover letter, visualize your pipeline on a Kanban board or table, and review your stats on Dashboard/Analytics pages. Auth, job data, and file attachments are backed by [Supabase](https://supabase.com) (Postgres + Auth + Storage).
+[Open the demo](https://job-tracker-gilt-nine.vercel.app/) · [Local setup](#local-development) · [Known limitations](#roadmap--known-limitations)
 
-Live: https://job-tracker-gilt-nine.vercel.app/
+Job Tracker is a React dashboard for managing applications from the first submission through interviews and offers. Supabase provides authentication, database storage and file uploads.
 
----
+**Try a workflow:** Create a sample application, drag it from Applied to Interviewing on the board, then switch to the table and refresh. Check that the application appears once with its updated status.
+
+**Demo privacy:** Use fictional details and dummy files. The attachment bucket described below is public. Do not upload personal CVs or cover letters.
 
 ## Features
 - Email/password signup & login via Supabase Auth
@@ -102,7 +104,7 @@ npm install
 npm run dev
 ```
 
-Open https://job-tracker-gilt-nine.vercel.app/ and sign up with any email/password — this creates a real user in your Supabase project.
+Open the local URL printed by Vite. Sign up with a test account to use the Supabase project configured in your local `.env`.
 
 ---
 
