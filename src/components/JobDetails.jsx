@@ -3,7 +3,48 @@ import { Button, Box, Typography, Divider } from "@mui/material";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
 import GetAppIcon from "@mui/icons-material/GetApp";
+import { supabase } from "../supabaseClient";
+import { fetchAttachment } from "../api/attachments.mjs";
 import "../styles/JobDetails.css";
+
+function Attachment({ value, label }) {
+  const [busy, setBusy] = React.useState(false);
+  const [failed, setFailed] = React.useState(false);
+
+  async function download() {
+    setFailed(false);
+    setBusy(true);
+    try {
+      const { blob, extension } = await fetchAttachment(
+        supabase, value, import.meta.env.VITE_SUPABASE_URL
+      );
+      const link = document.createElement("a");
+      const url = URL.createObjectURL(blob);
+      try {
+        link.href = url;
+        link.download = label + extension;
+        document.body.appendChild(link);
+        link.click();
+      } finally {
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 30000);
+      }
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div>
+      <Button type="button" disabled={busy} onClick={download} startIcon={<GetAppIcon />}>
+        {busy ? "Downloading…" : label}
+      </Button>
+      {failed && <p role="alert">Download failed. Check your sign-in and file access.</p>}
+    </div>
+  );
+}
 
 export default function JobDetails({ job, onEdit, onDelete }) {
   if (!job) {
@@ -67,16 +108,10 @@ export default function JobDetails({ job, onEdit, onDelete }) {
             </Typography>
             <div className="attachments-list">
               {job.cv_url && (
-                <a href={job.cv_url} download className="attachment-item">
-                  <GetAppIcon sx={{ fontSize: 18 }} />
-                  <span>CV</span>
-                </a>
+                <Attachment key={job.cv_url} value={job.cv_url} label="CV" />
               )}
               {job.cover_letter_url && (
-                <a href={job.cover_letter_url} download className="attachment-item">
-                  <GetAppIcon sx={{ fontSize: 18 }} />
-                  <span>Cover Letter</span>
-                </a>
+                <Attachment key={job.cover_letter_url} value={job.cover_letter_url} label="Cover Letter" />
               )}
             </div>
           </Box>
