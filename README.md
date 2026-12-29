@@ -6,7 +6,7 @@ Job Tracker is a React dashboard for managing applications from the first submis
 
 **Try a workflow:** Create a sample application, drag it from Applied to Interviewing on the board, then switch to the table and refresh. Check that the application appears once with its updated status.
 
-**Demo privacy:** Use fictional details and dummy files. The attachment bucket described below is public. Do not upload personal CVs or cover letters.
+**Demo privacy:** Use fictional details and dummy files. Do not upload personal CVs or cover letters.
 
 ## Features
 - Email/password signup & login via Supabase Auth
@@ -89,7 +89,7 @@ Create a project at [supabase.com](https://supabase.com), then:
 - Create a `jobs` table with (at minimum) columns: `id`, `user_id`, `company`, `title`, `status`, `date`, `link`, `notes`, `cv_url`, `cover_letter_url`, `created_at`.
 - Create a `settings` table with columns: `user_id`, `theme`.
 - Add Row Level Security policies scoping both tables to `auth.uid() = user_id`.
-- Create a public Storage bucket named `job-attachments` for CV/cover letter uploads.
+- Create a **private** Storage bucket named `job-attachments`. On `storage.objects`, restrict INSERT (WITH CHECK) and SELECT (USING) to `authenticated` with `bucket_id = 'job-attachments' AND owner_id = (SELECT auth.uid()::text)`. Check for broader policies that also grant access.
 
 ### 2. Configure environment variables
 Create a `.env` file in the project root:
@@ -112,12 +112,16 @@ Open the local URL printed by Vite. Sign up with a test account to use the Supab
 
 - **Auth** (`src/context/AuthContext.jsx`, `src/supabaseClient.js`) — Supabase Auth handles signup/login/session/logout; the session is restored on load via `supabase.auth.getSession()` and kept in sync with `onAuthStateChange`.
 - **Jobs** (`src/api/api.js` → `JobAPI`) — CRUD against the Postgres `jobs` table, filtered by `user_id` so accounts only see their own applications.
-- **Attachments** (`src/components/JobForm.jsx`) — CVs and cover letters are uploaded to the `job-attachments` Storage bucket; the resulting public URLs are stored on the job row as `cv_url` / `cover_letter_url`.
+- **Attachments** (`src/components/JobForm.jsx`) — CVs and cover letters are uploaded to the `job-attachments` Storage bucket; the `cv_url` and `cover_letter_url` columns store object names. Downloads use the current session. Older public URLs for this project are parsed as references only. Ownerless files require manual review. Replacing an attachment or deleting a job does not yet remove the previous object.
 - **Theme** (`src/api/api.js` → `ThemeAPI`, and a `localStorage` fallback in `App.jsx`) — theme preference is persisted to the `settings` table per user and mirrored to `localStorage`.
 
 > `src/api/mockAuth.js`, `src/api/mockJobs.js`, the root `api/` directory, and `db.json` are leftovers from earlier iterations of this project (a pure client-side mock, then a Vercel-serverless/json-server backend) before it migrated to Supabase. They are not imported anywhere in the current app.
 
 ---
+
+## Attachment checks
+
+Run `node --test attachments.test.mjs` with Node 20+. These tests use a mock storage client. In a test project, upload dummy files as A and verify downloads after refreshing. Confirm B and a signed-out client cannot download the same paths. Verify an older attachment owned by A still works and its former public URL cannot retrieve the file.
 
 ## Scripts
 - `npm run dev` → Vite dev server
