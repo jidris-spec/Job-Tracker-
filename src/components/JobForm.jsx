@@ -9,6 +9,7 @@ import {
   DialogContent,
   DialogActions,
 } from "@mui/material";
+import { uploadAttachment } from "../api/attachments.mjs";
 import { supabase } from "../supabaseClient";
 
 const emptyForm = {
@@ -53,54 +54,18 @@ export default function JobForm({
     }
   };
 
-  const uploadFileToSupabase = async (file, jobId, fileType) => {
-    if (!file) return null;
-
-    try {
-      const fileName = `${jobId}_${fileType}_${Date.now()}_${file.name}`;
-      const { data, error } = await supabase.storage
-        .from("job-attachments")
-        .upload(fileName, file);
-
-      if (error) throw error;
-
-      // Get the public URL
-      const { data: publicData } = supabase.storage
-        .from("job-attachments")
-        .getPublicUrl(fileName);
-
-      return publicData.publicUrl;
-    } catch (err) {
-      console.error(`Error uploading ${fileType}:`, err);
-      throw err;
-    }
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
     setError("");
 
     try {
-      let cvUrl = jobToEdit?.cv_url || null;
-      let coverLetterUrl = jobToEdit?.cover_letter_url || null;
-
-      // Generate temporary ID for new jobs (will be replaced by Supabase)
-      const tempId = jobToEdit?.id || `temp_${Date.now()}`;
-
-      // Upload CV if selected
-      if (formData.cv) {
-        cvUrl = await uploadFileToSupabase(formData.cv, tempId, "cv");
-      }
-
-      // Upload Cover Letter if selected
-      if (formData.coverLetter) {
-        coverLetterUrl = await uploadFileToSupabase(
-          formData.coverLetter,
-          tempId,
-          "coverLetter"
-        );
-      }
+      const cvPath = formData.cv
+        ? await uploadAttachment(supabase, formData.cv)
+        : jobToEdit?.cv_url ?? null;
+      const coverPath = formData.coverLetter
+        ? await uploadAttachment(supabase, formData.coverLetter)
+        : jobToEdit?.cover_letter_url ?? null;
 
       // Prepare job data without file objects
       const jobData = {
@@ -110,8 +75,8 @@ export default function JobForm({
         date: formData.date,
         link: formData.link,
         notes: formData.notes,
-        cv_url: cvUrl,
-        cover_letter_url: coverLetterUrl,
+        cv_url: cvPath,
+        cover_letter_url: coverPath,
       };
 
       if (jobToEdit) {
