@@ -92,7 +92,7 @@ Create a project at [supabase.com](https://supabase.com), then:
 - Create a **private** Storage bucket named `job-attachments`. On `storage.objects`, restrict INSERT (WITH CHECK) and SELECT (USING) to `authenticated` with `bucket_id = 'job-attachments' AND owner_id = (SELECT auth.uid()::text)`. Check for broader policies that also grant access.
 
 ### 2. Configure environment variables
-Create a `.env` file in the project root:
+Copy `.env.example` to `.env` in the project root and configure your own Supabase project. Use only a browser-safe publishable or legacy anon key, never a service-role or secret key. Keep local environment files out of new commits:
 ```
 VITE_SUPABASE_URL=your-supabase-project-url
 VITE_SUPABASE_ANON_KEY=your-supabase-anon-key
@@ -133,7 +133,7 @@ Run `node --test attachments.test.mjs` with Node 20+. These tests use a mock sto
 
 ## Roadmap / Known Limitations
 - Search and status-filter state exist in `App.jsx` but aren't currently wired to visible UI controls.
-- No automated tests yet.
+- Automated mock-storage tests cover attachment paths and failure handling; broader end-to-end and integration coverage is still limited.
 - `LoginPage.jsx` still shows a hardcoded demo-account hint (`test@example.com` / `password123`) — that account only works if it's been created in your own Supabase project.
 
 See `PROJECT_DOCUMENTATION.md` for an in-depth, file-by-file walkthrough of the codebase, architecture review, and full improvement roadmap.
